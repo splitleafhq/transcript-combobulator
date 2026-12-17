@@ -39,9 +39,9 @@ classifiers = [
 
 [project.optional-dependencies]
 dev = [
-    "pyrefly==1.5.2",
+    "pyrefly==1.5.3",
     "pytest==9.2.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
 ]
 # Apple Silicon only; used when WHISPER_RUNTIME=mlx (the Apple GPU instead of the CPU).
 mac = [
