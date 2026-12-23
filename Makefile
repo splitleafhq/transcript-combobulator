@@ -72,13 +72,12 @@ combine-transcripts: ## Merge per-speaker VTTs into one transcript: session=<nam
 	echo "Combining transcripts for $$session..."
 	$(CLI) combine "$$session"
 
-filter-vtt: ## Rewrite a speaker's VTT from saved JSON above a confidence: file=<input audio> [threshold=50]
-	if [ -z "$$file" ]; then echo "Usage: make filter-vtt file=tmp/input/<session>/<speaker>.flac [threshold=50]"; exit 1; fi
-	if [ -n "$$threshold" ]; then \
-		$(CLI) filter-vtt "$$file" --threshold "$$threshold"; \
-	else \
-		$(CLI) filter-vtt "$$file"; \
-	fi
+filter-vtt: ## Rewrite a speaker's VTT from saved JSON above a confidence: file=<input audio> [session=<name>] [threshold=50]
+	if [ -z "$$file" ]; then echo "Usage: make filter-vtt file=path/to/<speaker>.flac [session=<name>] [threshold=50]"; exit 1; fi
+	set -- "$$file"; \
+	if [ -n "$$session" ]; then set -- "$$@" --session "$$session"; fi; \
+	if [ -n "$$threshold" ]; then set -- "$$@" --threshold "$$threshold"; fi; \
+	$(CLI) filter-vtt "$$@"
 
 session-env: ## Write a bundle's session env outside it: bundle=<dir> output=<env> [speakers=<json>] [base=<env>] [dm=<track_id>] [tz=<zone>] [force=1]
 	if [ -z "$$bundle" ] || [ -z "$$output" ]; then echo "Usage: make session-env bundle=<dir> output=<env> [speakers=<json>] [base=<env>] [dm=<track_id>] [tz=<zone>] [force=1]"; exit 1; fi

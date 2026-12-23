@@ -29,6 +29,7 @@ models/*
 
 # Agent-local settings (per-machine permission allowlists)
 .claude/settings.local.json
+.claude/worktrees/
 
 # Package build output (make build)
 /dist/
