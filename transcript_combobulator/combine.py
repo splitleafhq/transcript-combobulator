@@ -197,6 +197,16 @@ def combine_transcripts(
         except Exception as e:
             raise CombineError(f"Failed to write output file {chunk_path}: {e}") from e
 
+    # Readers glob <session>-combined*.txt, so a part left by an earlier combine
+    # with another CHUNKS would repeat lines this one already wrote.
+    part_name = re.compile(
+        rf"{re.escape(output_path.stem)}(-\d+)?{re.escape(output_path.suffix)}"
+    )
+    for path in output_path.parent.iterdir():
+        if path not in output_files and part_name.fullmatch(path.name):
+            path.unlink()
+            logger.info(f"Removed a part of an earlier combine: {path}")
+
     return output_files
 
 

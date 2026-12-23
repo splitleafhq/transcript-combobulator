@@ -174,6 +174,22 @@ class TestCombineTranscripts:
         assert len(_dedupe_entries(entries, window_seconds=2.0)) == 1
         assert len(_dedupe_entries(entries, window_seconds=1.0)) == 2
 
+    def test_fewer_parts_leave_no_earlier_part_behind(self, tmp_path):
+        """Whoever reads <session>-combined*.txt must not get the session twice."""
+        vtt = tmp_path / "alice.vtt"
+        cues = [f"00:00:{i:02d}.000 --> 00:00:{i:02d}.500\nline {i}" for i in range(6)]
+        _write_vtt(vtt, "WEBVTT\n\n" + "\n\n".join(cues) + "\n")
+        config = TranscriptConfig("Alice", "Alice", "Party leader", vtt)
+        other_session = tmp_path / "night-2-combined-1.txt"
+        other_session.touch()
+
+        for chunks in (3, 2, 1):
+            written = combine_transcripts(
+                [config], tmp_path / "night-combined.txt", chunks=chunks
+            )
+            assert sorted(tmp_path.glob("night-combined*.txt")) == sorted(written)
+        assert other_session.exists()
+
 
 def _set_mapping(monkeypatch, usernames: list[str]) -> None:
     """Point TRANSCRIPT_N_* at the given usernames and terminate the sequence."""
