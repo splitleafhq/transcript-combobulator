@@ -30,13 +30,19 @@ def main(argv: list[str] | None = None) -> None:
         default=WHISPER_CONFIDENCE_THRESHOLD,
         help=f"Minimum confidence 0-100 (default {WHISPER_CONFIDENCE_THRESHOLD})",
     )
+    parser.add_argument(
+        "--session",
+        help="Session the audio was run under (default: its folder under tmp/input/)",
+    )
     args = parser.parse_args(argv)
 
-    input_file = Path(args.input_file).resolve()
-    json_path = (
-        get_output_path_for_input(input_file) / f"{input_file.stem}_transcription.json"
-    )
-    vtt_path = vtt_path_for_input(input_file)
+    # As `run` names its output: a linked folder counts as the folder it points
+    # to, a linked track as the link.
+    given = Path(args.input_file)
+    input_file = given.parent.resolve() / given.name
+    output_dir = get_output_path_for_input(input_file, args.session)
+    json_path = output_dir / f"{input_file.stem}_transcription.json"
+    vtt_path = vtt_path_for_input(input_file, args.session)
     try:
         kept = regenerate_vtt_with_confidence(json_path, vtt_path, args.threshold)
     except WhisperError as e:

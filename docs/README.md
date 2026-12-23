@@ -119,7 +119,7 @@ make run-single file=path/to/file.flac  # One file, no combine
 
 # Post-processing
 make combine-transcripts session=name   # Re-merge per-speaker VTTs
-make filter-vtt file=path/to/file.flac threshold=60  # Re-emit a VTT above a confidence, no inference
+make filter-vtt file=path/to/file.flac threshold=60  # Re-emit a VTT above a confidence, no inference (session=name when the audio is outside tmp/input)
 make compare-transcripts ref="old-1.txt old-2.txt" hyp="new-1.txt new-2.txt"  # Per-speaker differences between two runs
 
 # Dev
