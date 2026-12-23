@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
+import soundfile as sf
 
 from transcript_combobulator.config import get_whisper_options
 from transcript_combobulator.whisper import (
@@ -53,7 +54,7 @@ def test_load_whisper_model_is_cached_per_process(tmp_path: Path) -> None:
 def test_transcribe_segment_passes_wav_array_to_model(tmp_path: Path) -> None:
     audio_path = tmp_path / "segment.wav"
     audio_path.touch()
-    waveform = np.array([0.0, 0.25, -0.25], dtype=np.float32)
+    waveform = np.linspace(-0.25, 0.25, 16000, dtype=np.float32)
     model = MagicMock()
     timing = {}
     model.transcribe.return_value = {
@@ -73,10 +74,30 @@ def test_transcribe_segment_passes_wav_array_to_model(tmp_path: Path) -> None:
     np.testing.assert_array_equal(transcribe_input, waveform)
     assert segments[0]["start"] == 5.0
     assert segments[0]["end"] == 6.0
-    assert timing["audio_seconds"] == round(3 / 16000, 6)
+    assert timing["audio_seconds"] == 1.0
     assert timing["status"] == "processed"
     assert timing["inference_seconds"] >= 0
     assert timing["total_seconds"] >= timing["inference_seconds"]
+
+
+def test_text_timed_after_the_clip_is_dropped(tmp_path: Path) -> None:
+    audio_path = tmp_path / "segment.wav"
+    sf.write(str(audio_path), np.zeros(32000, dtype=np.float32), 16000)
+    model = MagicMock()
+    model.transcribe.return_value = {
+        "segments": [
+            {"start": 0.0, "end": 1.0, "text": "one"},
+            {"start": 1.0, "end": 30.0, "text": "two"},
+            {"start": 2.0, "end": 4.0, "text": "two"},
+        ]
+    }
+
+    segments = transcribe_segment(audio_path, offset=5.0, model=model)
+
+    assert [(s["start"], s["end"], s["text"]) for s in segments] == [
+        (5.0, 6.0, "one"),
+        (6.0, 7.0, "two"),
+    ]
 
 
 def test_transcribe_segment_rejects_wrong_sample_rate(tmp_path: Path) -> None:

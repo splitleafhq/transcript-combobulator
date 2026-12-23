@@ -145,15 +145,22 @@ def _load_whisper_model(model_name: str) -> Any:
 
 
 def _segments_from_result(
-    result: dict[str, Any], offset: float = 0.0
+    result: dict[str, Any], clip_seconds: float, offset: float = 0.0
 ) -> list[dict[str, Any]]:
-    """Extract [{start, end, text, confidence}] from a whisper result."""
+    """Extract [{start, end, text, confidence}] from a whisper result.
+
+    whisper pads every clip to 30 s and can time text in the padding. A segment
+    that starts there has no sound behind it (a loop running on) and is
+    dropped; one that only ends there ends with the clip.
+    """
     out: list[dict[str, Any]] = []
     for segment in result.get("segments", []):
         if not isinstance(segment, dict):
             continue
-        start = float(segment.get("start", 0.0)) + offset
-        end = float(segment.get("end", 0.0)) + offset
+        start = float(segment.get("start", 0.0))
+        if start >= clip_seconds:
+            continue
+        end = min(float(segment.get("end", 0.0)), clip_seconds)
         text = collapse_repetition(str(segment.get("text", "")).strip())
         avg_logprob = float(segment.get("avg_logprob", 0))
         confidence = min(100, max(0, (1 + avg_logprob) * 100))
@@ -162,8 +169,8 @@ def _segments_from_result(
         # re-decoded (only possible with a WHISPER_TEMPERATURE list).
         out.append(
             {
-                "start": start,
-                "end": end,
+                "start": start + offset,
+                "end": end + offset,
                 "text": text,
                 "confidence": confidence,
                 "temperature": float(segment.get("temperature", 0.0)),
@@ -269,7 +276,9 @@ def transcribe_segment(
 
         stage_started = time.perf_counter()
         try:
-            segments = _segments_from_result(result, offset=offset)
+            segments = _segments_from_result(
+                result, clip_seconds=len(audio) / SAMPLE_RATE, offset=offset
+            )
         finally:
             metrics["result_processing_seconds"] = elapsed_seconds(
                 stage_started, time.perf_counter()
