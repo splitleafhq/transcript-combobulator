@@ -56,9 +56,8 @@ setup-tiny: ## Download the tiny model the CI smoke test uses (openai checkpoint
 run: ## Full session pipeline: folder=tmp/input/<session> [force=1]
 	if [ -z "$$folder" ]; then echo "Usage: make run folder=tmp/input/<session> [force=1]"; exit 1; fi
 	if [ ! -d "$$folder" ]; then echo "Directory not found: $$folder"; exit 1; fi
-	session_name=$$(basename "$$folder"); \
 	force_flag=""; if [ "$$force" = "1" ]; then force_flag="--force"; fi; \
-	$(CLI) run "$$folder" --session "$$session_name" $$force_flag
+	$(CLI) run "$$folder" $$force_flag
 
 run-single: ## Convert -> VAD -> transcribe one file, no combine: file=path [force=1]
 	if [ -z "$$file" ]; then echo "Usage: make run-single file=path/to/file.flac [force=1]"; exit 1; fi
