@@ -36,8 +36,10 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    # The path as given, as `run` names its output: a symlink is not followed.
-    input_file = Path(args.input_file)
+    # As `run` names its output: a linked folder counts as the folder it points
+    # to, a linked track as the link.
+    given = Path(args.input_file)
+    input_file = given.parent.resolve() / given.name
     output_dir = get_output_path_for_input(input_file, args.session)
     json_path = output_dir / f"{input_file.stem}_transcription.json"
     vtt_path = vtt_path_for_input(input_file, args.session)
