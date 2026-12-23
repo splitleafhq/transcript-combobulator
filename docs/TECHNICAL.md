@@ -42,7 +42,7 @@ Implementation details for developers and advanced users.
 - `DEDUPE_WINDOW_SECONDS=2.0` - A repeated line within this gap is a hallucination, not speech
 - `INCLUDE_TIMESTAMPS=false` - Include timing in output
 - `SKIP_FILTERS="[AUDIO OUT],[BLANK_AUDIO]"` - Content filtering
-- `CHUNKS=2` - Split large transcripts into N parts
+- `CHUNKS=2` - Split large transcripts into N parts; combining again removes parts it no longer writes
 
 ### Parallel Processing
 - `PARALLEL_JOBS=2` - Number of long-lived file workers
