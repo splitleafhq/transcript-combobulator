@@ -200,10 +200,14 @@ def combine_transcripts(
     # Readers glob <session>-combined*.txt, so a part left by an earlier combine
     # with another CHUNKS would repeat lines this one already wrote.
     part_name = re.compile(
-        rf"{re.escape(output_path.stem)}(-\d+)?{re.escape(output_path.suffix)}"
+        rf"{re.escape(output_path.stem)}(-[1-9][0-9]*)?{re.escape(output_path.suffix)}"
     )
     for path in output_path.parent.iterdir():
-        if path not in output_files and part_name.fullmatch(path.name):
+        if (
+            path not in output_files
+            and part_name.fullmatch(path.name)
+            and path.is_file()
+        ):
             path.unlink()
             logger.info(f"Removed a part of an earlier combine: {path}")
 
