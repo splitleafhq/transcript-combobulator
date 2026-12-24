@@ -63,6 +63,9 @@ The standard pipeline: `transcript_combobulator.batch.main` →
 - **Cue offsets use the padded clip start.** VAD writes `start_seconds` (speech)
   and `clip_start_seconds` (what the WAV actually contains); whisper's
   timestamps are relative to the clip, so `clip_start_seconds` is the offset.
+- **No cue reaches past its clip.** whisper pads a clip to 30 s and can time
+  text in the padding: a segment that starts there is dropped, one that ends
+  there ends with the clip (`transcript_combobulator.whisper._segments_from_result`).
 - **Partial transcription is a failure.** Any failed chunk raises before the
   manifest is written, so the cache cannot
   hide a transcript with gaps. A track with no speech at all is an empty

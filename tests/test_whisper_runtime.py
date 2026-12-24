@@ -295,7 +295,7 @@ def test_segment_transcription_runs_unchanged_on_the_mlx_adapter(
 
     audio_path = tmp_path / "segment.wav"
     audio_path.touch()
-    waveform = np.zeros(1600, dtype=np.float32)
+    waveform = np.zeros(16000, dtype=np.float32)
     model = load_mlx_whisper_model(mlx_runtime)
     with patch(
         "transcript_combobulator.whisper.sf.read", return_value=(waveform, 16000)
