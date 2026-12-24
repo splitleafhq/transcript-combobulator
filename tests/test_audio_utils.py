@@ -70,6 +70,18 @@ def test_formats_libsndfile_cannot_read_convert_through_ffmpeg(
     assert abs(info["duration"] - 2.0) < 0.1
 
 
+def test_recording_cut_short_is_refused(tmp_path: Path) -> None:
+    whole, cut = tmp_path / "whole.flac", tmp_path / "cut.flac"
+    noise = np.random.default_rng(0).uniform(-0.3, 0.3, 48000 * 10)
+    sf.write(str(whole), noise, 48000)
+    data = whole.read_bytes()
+    cut.write_bytes(data[: len(data) // 2])
+    out = tmp_path / "out.wav"
+    with pytest.raises(AudioValidationError, match="cut short"):
+        convert_to_wav(cut, out)
+    assert not out.exists()  # a rerun would take it for a finished conversion
+
+
 def test_missing_ffmpeg_is_a_clear_error(tmp_path: Path) -> None:
     src = tmp_path / "in.wav"
     _stereo_44k(src)

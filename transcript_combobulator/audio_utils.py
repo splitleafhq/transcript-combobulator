@@ -17,6 +17,13 @@ _NORMALIZE_BLOCK = 16000 * 60
 
 SUPPORTED_FORMATS = {".wav", ".flac", ".mp3", ".m4a", ".ogg", ".aac", ".opus"}
 
+# These may carry no length, only an estimate from the bitrate that can be
+# minutes off, so it can't show that a file is cut short.
+_ESTIMATED_LENGTH_FORMATS = {".mp3", ".aac"}
+
+# How much shorter than its header says a file may convert before it is refused.
+MAX_MISSING_SECONDS = 1.0
+
 
 class AudioValidationError(Exception):
     """Exception raised for audio validation errors."""
@@ -78,6 +85,17 @@ def convert_to_wav(
         )
 
         info = validate_audio_file(output_path)
+        # ffmpeg exits 0 on a file that stops partway: its header still claims
+        # the full length, so only comparing the two lengths shows the loss.
+        if (
+            input_path.suffix.lower() not in _ESTIMATED_LENGTH_FORMATS
+            and info["duration"] < duration - MAX_MISSING_SECONDS
+        ):
+            output_path.unlink()
+            raise AudioValidationError(
+                f"only {info['duration']:.0f}s of {duration:.0f}s could be read; "
+                "the file is cut short or damaged"
+            )
         logger.info(
             f"Conversion successful: {output_path} "
             f"(SR: {info['sample_rate']}, Duration: {info['duration']:.2f}s)"
