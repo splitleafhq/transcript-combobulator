@@ -18,7 +18,7 @@ dependencies = [
     "openai-whisper==20250625",
     "python-dotenv==1.2.4",
     "soundfile==0.14.0",
-    "torch==2.15.0",
+    "torch==2.16.0",
     "torchaudio==2.11.1",
     "silero-vad==6.3",
     # silero-vad does not declare onnxruntime; its ONNX build needs it.
@@ -41,13 +41,13 @@ classifiers = [
 dev = [
     "pyrefly==1.5.3",
     "pytest==9.2.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
 ]
 # Apple Silicon only; used when WHISPER_RUNTIME=mlx (the Apple GPU instead of the CPU).
 mac = [
     "mlx-whisper==0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
     # mlx-whisper does not pin mlx; this is the version every number in AGENTS.md was measured on.
-    "mlx==0.32.5; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "mlx==0.33.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
 ]
 
 [project.scripts]
