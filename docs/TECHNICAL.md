@@ -36,7 +36,7 @@ Implementation details for developers and advanced users.
 - `WHISPER_WORD_TIMESTAMPS=false` - Disabled for performance
 - `WHISPER_CONDITION_ON_PREVIOUS=false` - Prevent context contamination between speech islands
 - `WHISPER_CARRY_INITIAL_PROMPT=true` - Reapply configured vocabulary in every internal decode window
-- `WHISPER_CONFIDENCE_THRESHOLD=50.0` - Default threshold of `filter-vtt`; a normal run keeps every segment
+- `WHISPER_CONFIDENCE_THRESHOLD=50.0` - Default threshold of `filter-vtt`; a normal run applies no confidence filter
 
 ### Combination Settings
 - `DEDUPE_WINDOW_SECONDS=2.0` - A repeated line within this gap is a hallucination, not speech
@@ -114,7 +114,7 @@ tmp/
 ## Dependencies
 
 - **Python 3.11+** - Core runtime (distro `python3` on Linux; any CPython on macOS)
-- **ffmpeg** - Audio conversion, and Whisper's file loader
+- **ffmpeg** - Audio conversion
 - **OpenAI Whisper** - Speech recognition
 - **Silero VAD** - Voice activity detection
 - **PyTorch** - Neural network backend

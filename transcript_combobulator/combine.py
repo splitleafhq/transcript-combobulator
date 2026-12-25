@@ -139,7 +139,7 @@ def combine_transcripts(
 ) -> list[Path]:
     """Combine per-user VTTs into one (or more) chunked session transcripts.
 
-    A line is dropped only when it repeats the same speaker's previous kept line
+    Dedup drops a line only when it repeats the same speaker's previous kept line
     within DEDUPE_WINDOW_SECONDS.
     """
     skip_filters = skip_filters or []
