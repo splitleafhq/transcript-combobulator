@@ -363,6 +363,9 @@ fails loudly.
 - **Repetition hallucination** on laughs/silence: whisper emits one word
   hundreds of times (e.g. `"laughs laughs laughs…"`). `transcript_combobulator.whisper.collapse_repetition`
   collapses these to a single occurrence before they reach the VTT.
+  `_transcription.json` keeps whisper's `compression_ratio` and `no_speech_prob`
+  for each segment (files from before 0.5.3 have neither): a ratio above 2.4
+  marks a loop, so speech there may be lost.
 - **Confidence drift** on quiet or ambiguous audio: `make filter-vtt
   file=<input> threshold=50` re-emits a filtered VTT from the saved
   `_transcription.json`. No inference; seconds, not hours.

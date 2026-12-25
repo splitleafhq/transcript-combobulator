@@ -377,3 +377,26 @@ def test_collapse_phrase_loops_but_keeps_short_repeats() -> None:
     assert collapse_repetition("I-I-I-I-I-I-I-I-I-I don't know") == "I don't know"
     assert collapse_repetition("") == ""
     assert collapse_repetition("short") == "short"
+
+
+def test_a_collapsed_loop_keeps_whispers_signs_of_it(tmp_path: Path) -> None:
+    """The text alone reads as one short line; only the numbers say speech was lost."""
+    audio_path = tmp_path / "segment.wav"
+    sf.write(str(audio_path), np.zeros(32000, dtype=np.float32), 16000)
+    model = MagicMock()
+    model.transcribe.return_value = {
+        "segments": [
+            {
+                "start": 0.0,
+                "end": 2.0,
+                "text": "laughs " * 40,
+                "compression_ratio": 21.5,
+                "no_speech_prob": 0.7,
+            }
+        ]
+    }
+
+    [segment] = transcribe_segment(audio_path, model=model)
+
+    assert segment["text"] == "laughs"
+    assert (segment["compression_ratio"], segment["no_speech_prob"]) == (21.5, 0.7)
