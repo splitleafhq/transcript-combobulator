@@ -157,7 +157,7 @@ def test_chunk_checkpoint_roundtrip_and_truncation(tmp_path: Path) -> None:
     assert cp.completed == {}
     cp.record(1, [{"start": 0.0, "end": 1.0, "text": "a"}], {"audio_seconds": 1.0})
     cp.record(2, [], {"audio_seconds": 0.5})
-    cp.close(remove=False)
+    cp.close()
     # simulate an interrupted write of chunk 3
     with open(progress, "a", encoding="utf-8") as f:
         f.write('{"index": 3, "segments": [{"sta')
@@ -170,19 +170,11 @@ def test_chunk_checkpoint_roundtrip_and_truncation(tmp_path: Path) -> None:
     cp = ChunkCheckpoint(progress, key="k1")
     cp.record(3, [], {"audio_seconds": 0.5})
     cp.record(4, [], {"audio_seconds": 0.5})
-    cp.close(remove=False)
+    cp.close()
     assert set(load_chunk_checkpoint(progress, "k1")) == {1, 2, 3, 4}
 
     # a different key (settings changed) discards the file
     assert load_chunk_checkpoint(progress, "k2") == {}
-    assert not progress.exists()
-
-
-def test_chunk_checkpoint_removed_on_close(tmp_path: Path) -> None:
-    progress = tmp_path / "p.jsonl"
-    cp = ChunkCheckpoint(progress, key="k")
-    cp.record(1, [], {})
-    cp.close(remove=True)
     assert not progress.exists()
 
 

@@ -434,7 +434,7 @@ def transcribe_audio_segments(
         transcription_metrics["raw_result_segment_count"] = len(all_segments)
         if total and failed_segments == total:
             if checkpoint is not None:
-                checkpoint.close(remove=False)
+                checkpoint.close()
             raise WhisperError(f"All {total} audio segments failed to transcribe")
 
         stage_started = time.perf_counter()
@@ -445,9 +445,7 @@ def transcribe_audio_segments(
                 transcription_metrics["written_vtt_cue_count"] = len(deduped)
                 logger.info(f"User transcript saved: {output_path.name}")
             if checkpoint is not None:
-                # Keep the checkpoint while chunks failed so a rerun retries
-                # only those; remove it once every chunk succeeded.
-                checkpoint.close(remove=failed_segments == 0)
+                checkpoint.close()
         finally:
             transcription_metrics["vtt_write_seconds"] = elapsed_seconds(
                 stage_started, time.perf_counter()

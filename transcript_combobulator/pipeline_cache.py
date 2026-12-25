@@ -276,7 +276,6 @@ class ChunkCheckpoint:
         self._handle.write(line + "\n")
         self._handle.flush()
 
-    def close(self, *, remove: bool) -> None:
+    def close(self) -> None:
+        """Close the file and keep it: only a run recorded complete removes it."""
         self._handle.close()
-        if remove:
-            self.path.unlink(missing_ok=True)
