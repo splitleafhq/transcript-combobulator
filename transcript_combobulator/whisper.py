@@ -147,7 +147,7 @@ def _load_whisper_model(model_name: str) -> Any:
 def _segments_from_result(
     result: dict[str, Any], clip_seconds: float, offset: float = 0.0
 ) -> list[dict[str, Any]]:
-    """Extract [{start, end, text, confidence}] from a whisper result.
+    """Extract whisper's segments: times, text and its own quality numbers.
 
     whisper pads every clip to 30 s and can time text in the padding. A segment
     that starts there has no sound behind it (a loop running on) and is
@@ -174,6 +174,10 @@ def _segments_from_result(
                 "text": text,
                 "confidence": confidence,
                 "temperature": float(segment.get("temperature", 0.0)),
+                # Measured on whisper's own text: a high ratio is a loop, which
+                # collapse_repetition has just cut to one copy.
+                "compression_ratio": float(segment.get("compression_ratio", 0.0)),
+                "no_speech_prob": float(segment.get("no_speech_prob", 0.0)),
             }
         )
     return out
