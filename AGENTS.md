@@ -449,7 +449,7 @@ fails loudly.
    extend one that already covers it. Use synthetic fixtures where possible, and
    the slow whisper tests only when testing whisper behavior.
 6. Run `make lint`, `make typecheck` and `make test` before declaring done.
-   `scripts/check` runs CI's steps (ruff, pyrefly, tests, build) plus the `slow` large-model tests CI doesn't run (it has no large model) and fails when `.venv` is missing or off the pyproject pins; `.githooks/pre-push` runs it before every push. Enable the hook once per clone with `git config core.hooksPath .githooks`. A new worktree has no `.venv`: `python3.14 -m venv .venv && make install` (the Python in `.python-version`).
+   `scripts/check` runs CI's steps (ruff, pyrefly, tests, build) plus the `slow` large-model tests CI doesn't run (it has no large model). It first brings `.venv` to what `uv.lock` names, and in a worktree links the models of the main clone. Run it before every push.
 
 ## Common Pitfalls
 

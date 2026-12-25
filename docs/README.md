@@ -131,8 +131,7 @@ make lint                               # ruff check and format check
 make format                             # ruff format
 make typecheck                          # pyrefly check
 make build                              # sdist and wheel into dist/, as CI does
-scripts/check                           # CI's checks: ruff, pyrefly, tests (large model included), build; fails on a missing or stale .venv
-git config core.hooksPath .githooks     # Once per clone: run scripts/check before every push
+scripts/check                           # Before every push. CI's checks: ruff, pyrefly, tests (large model included), build; installs the packages first
 make clean-output                       # Delete every session's outputs under tmp/output
 ```
 
