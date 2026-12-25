@@ -122,7 +122,7 @@ _RUN_STATUSES = {"completed", "failed"}
 _FILE_STATUSES = {"processed", "cached", "error"}
 _CHUNK_STATUSES = {"processed", "empty", "error", "resumed"}
 _COMBINE_STATUSES = {"completed", "error", "skipped"}
-_CONVERSION_ACTIONS = {"converted", "copied", "cached"}
+_CONVERSION_ACTIONS = {"converted", "cached"}
 
 
 def utc_now_iso() -> str:

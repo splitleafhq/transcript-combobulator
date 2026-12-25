@@ -221,16 +221,3 @@ def _convert_with_ffmpeg(
     logger.info(
         f"Converted to mono {target_sample_rate}Hz, peak {peak:.4f} normalised to 1.0"
     )
-
-
-def get_audio_info_summary(file_path: Path) -> str:
-    """Human-readable one-liner with format, sample rate, channels, duration."""
-    try:
-        info = validate_audio_file(file_path)
-        return (
-            f"{file_path.name}: {info['format'].upper()}, "
-            f"{info['sample_rate']}Hz, {info['channels']} channel(s), "
-            f"{info['duration']:.2f}s"
-        )
-    except AudioValidationError as e:
-        return f"{file_path.name}: ERROR - {e}"

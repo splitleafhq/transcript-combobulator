@@ -139,7 +139,8 @@ def combine_transcripts(
 ) -> list[Path]:
     """Combine per-user VTTs into one (or more) chunked session transcripts.
 
-    Dedup is always global across all speakers by (speaker, normalized_text).
+    A line is dropped only when it repeats the same speaker's previous kept line
+    within DEDUPE_WINDOW_SECONDS.
     """
     skip_filters = skip_filters or []
 
