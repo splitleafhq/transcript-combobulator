@@ -136,7 +136,7 @@ and everything after it, nothing before it:
 A record is trusted only if its fingerprint matches and every artifact it
 names exists. Recording a stage drops every later record; a non-forced run
 drops the `vtt` (completion) record before any work so an interrupted run
-never looks complete. `force=1` deletes the manifest and the checkpoint.
+never looks complete. `force=1` empties the manifest and deletes the checkpoint.
 
 Transcription checkpoints per chunk to `<stem>_progress.jsonl` (header line
 with the inference fingerprint, then one JSON line per completed chunk). A

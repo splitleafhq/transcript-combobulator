@@ -19,6 +19,7 @@ from transcript_combobulator.config import (
 from transcript_combobulator.logging_config import setup_logging
 from transcript_combobulator.pipeline_cache import (
     build_stage_fingerprints,
+    clear_manifest,
     get_manifest_path,
     get_progress_path,
     invalidate_stage,
@@ -105,6 +106,8 @@ def process_file(
         with _timed_stage(file_metrics, "cache_check"):
             cache_hit = not force and is_pipeline_complete(input_file, manifest_path)
         if cache_hit:
+            # Left when the run that finished was stopped before it cleared it.
+            get_progress_path(output_dir, stem).unlink(missing_ok=True)
             file_metrics["cache_hit"] = True
             file_metrics["status"] = "cached"
             _update_status("cached")
@@ -118,8 +121,9 @@ def process_file(
         vtt_path = output_dir / vtt_name_for_stem(stem)
         with _timed_stage(file_metrics, "cache_invalidation"):
             if force:
-                # A forced run trusts nothing it finds.
-                manifest_path.unlink(missing_ok=True)
+                # A forced run trusts nothing it finds. The empty manifest marks
+                # an older VTT unfinished until this run has replaced it.
+                clear_manifest(manifest_path)
                 progress_path.unlink(missing_ok=True)
             else:
                 # The completion record must describe only the run that
@@ -208,6 +212,10 @@ def process_file(
                     },
                 }
             else:
+                # A run with a failed clip still overwrites the JSON, so an
+                # earlier record must not vouch for it.
+                invalidate_stage(manifest_path, "inference")
+                stages = load_manifest(manifest_path)
                 transcription = transcribe_segments(
                     output_file,
                     output_dir,
@@ -253,7 +261,9 @@ def process_file(
             write_pipeline_manifest(input_file, manifest_path, artifacts)
             # A run recorded complete leaves no checkpoint, including one an
             # interrupted run left that this run never read (a silent track).
-            progress_path.unlink(missing_ok=True)
+            # Without the record a rerun needs it.
+            if manifest_path.is_file():
+                progress_path.unlink(missing_ok=True)
         file_metrics["artifact_count"] = len(artifacts)
         file_metrics["status"] = "processed"
 

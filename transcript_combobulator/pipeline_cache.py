@@ -151,6 +151,11 @@ def invalidate_stage(manifest_path: Path, stage: str) -> None:
         _write_manifest(manifest_path, stages)
 
 
+def clear_manifest(manifest_path: Path) -> None:
+    """Drop every record, leaving a manifest that vouches for nothing."""
+    _write_manifest(manifest_path, {})
+
+
 def is_pipeline_complete(input_path: Path, manifest_path: Path) -> bool:
     """Whether the whole pipeline is recorded complete for the current config."""
     fingerprints = build_stage_fingerprints(input_path)
@@ -163,7 +168,7 @@ def is_vtt_unfinished(vtt_path: Path) -> bool:
     """Whether this VTT was left by a run that failed or was interrupted.
 
     Such a run leaves its chunk checkpoint, or a current-version manifest
-    without a final record naming this VTT (non-forced runs drop that record
+    without a final record naming this VTT (every run drops that record
     before any work). A folder with no manifest, or one from an older cache
     version, predates these records and is not flagged. Needs no input
     audio, so it cannot check the fingerprint against the current config.

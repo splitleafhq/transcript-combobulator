@@ -513,6 +513,74 @@ class TestProcessSingleFile:
 
         assert not is_vtt_unfinished(vtt)
 
+    def test_marks_left_by_a_run_that_ended_badly(self, tmp_path):
+        """A checkpoint goes only once its run is on record, and an old VTT counts as
+        unfinished while a forced run hasn't replaced it."""
+        from transcript_combobulator import pipeline
+        from transcript_combobulator.pipeline_cache import (
+            get_manifest_path,
+            get_progress_path,
+            is_vtt_unfinished,
+            load_manifest,
+        )
+
+        input_file = tmp_path / "3-regis.wav"
+        sf.write(str(input_file), np.zeros(16000, dtype=np.float32), 16000)
+        output_dir = tmp_path / "output" / "3-regis"
+        output_dir.mkdir(parents=True)
+        progress = get_progress_path(output_dir, "3-regis")
+        vtt = output_dir / "3-regis.vtt"
+        paths = {
+            "vtt_file": str(vtt),
+            "json_file": str(output_dir / "3-regis_transcription.json"),
+            "mapping_file": str(output_dir / "3-regis_mapping.json"),
+        }
+
+        def transcribed(*args, **kwargs):
+            for path in [*paths.values(), str(progress)]:
+                Path(path).write_text('{"segments": []}\n', encoding="utf-8")
+            return paths
+
+        with (
+            patch.object(
+                pipeline, "get_output_path_for_input", return_value=output_dir
+            ),
+            patch.object(pipeline, "process_audio", return_value=(output_dir, [])),
+            patch.object(pipeline, "transcribe_segments", side_effect=transcribed),
+        ):
+            # The disk is full when the record is written: a rerun needs the clips.
+            with patch.object(
+                pipeline,
+                "write_pipeline_manifest",
+                side_effect=lambda _input, manifest, _artifacts: manifest.unlink(),
+            ):
+                pipeline.process_file(str(input_file))
+            assert progress.exists()
+
+            pipeline.process_file(str(input_file))
+            assert not is_vtt_unfinished(vtt)
+
+            # The JSON went missing: once redone, it is on record again.
+            Path(paths["json_file"]).unlink()
+            pipeline.process_file(str(input_file))
+            manifest = get_manifest_path(output_dir, "3-regis")
+            assert "inference" in load_manifest(manifest)
+
+            # Stopped between the record and the clearing: the next run clears it.
+            progress.write_text("{}\n", encoding="utf-8")
+            assert pipeline.process_file(str(input_file))["status"] == "cached"
+            assert not is_vtt_unfinished(vtt)
+
+            # A forced run that fails before it has made anything.
+            with (
+                patch.object(
+                    pipeline, "convert_to_wav", side_effect=RuntimeError("cut short")
+                ),
+                pytest.raises(RuntimeError, match="cut short"),
+            ):
+                pipeline.process_file(str(input_file), force=True)
+            assert is_vtt_unfinished(vtt)
+
     def test_cache_miss_removes_existing_audio_before_conversion(self, tmp_path):
         """Conversion cannot silently reuse a valid but stale derived WAV."""
         from transcript_combobulator.pipeline import process_file as main
@@ -975,6 +1043,34 @@ class TestStageReuse:
         assert metrics["conversion"]["action"] == "cached"
         assert metrics["vad_cached"] is True
         assert metrics["vad"]["chunk_count"] == 1
+
+    def test_a_run_with_a_failed_clip_drops_the_earlier_inference_record(
+        self, tmp_path
+    ):
+        """It overwrites the JSON. With the record kept, going back to the earlier
+        settings turned the partial JSON into a finished transcript."""
+        from transcript_combobulator.pipeline import process_file as main
+        from transcript_combobulator.pipeline_cache import load_manifest, record_stage
+        from transcript_combobulator.transcribe import TranscriptionError
+
+        input_file, output_dir, manifest, _ = self._setup(tmp_path)
+        json_path = output_dir / "speaker_transcription.json"
+        json_path.write_text("{}")
+        record_stage(manifest, "inference", "earlier settings", [json_path])
+        with (
+            patch(
+                "transcript_combobulator.pipeline.get_output_path_for_input",
+                return_value=output_dir,
+            ),
+            patch(
+                "transcript_combobulator.pipeline.transcribe_segments",
+                return_value={"metrics": {"chunk_count": 2, "failed_chunk_count": 1}},
+            ),
+            pytest.raises(TranscriptionError, match="1 of 2"),
+        ):
+            main(str(input_file))
+
+        assert set(load_manifest(manifest)) == {"conversion", "vad"}
 
     def test_presentation_only_change_rewrites_vtt_without_inference(self, tmp_path):
         from transcript_combobulator.pipeline import process_file as main
