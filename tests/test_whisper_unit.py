@@ -319,8 +319,9 @@ def test_interrupted_transcription_resumes_from_checkpoint(tmp_path: Path) -> No
         "processed",
         "resumed",
     ]
-    assert not progress.exists()
     assert vtt.read_text(encoding="utf-8").count("-->") == 3
+    # The caller still has to save the transcript: if that fails, a rerun needs these.
+    assert set(load_chunk_checkpoint(progress, "fp")) == {1, 2, 3}
 
 
 def test_checkpoint_with_changed_settings_is_discarded(tmp_path: Path) -> None:

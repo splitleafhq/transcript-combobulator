@@ -192,7 +192,7 @@ def test_another_runtimes_cached_output_is_never_reused(
 
     done = ChunkCheckpoint(progress, openai_inference)
     done.record(1, [{"start": 0.0, "end": 1.0, "text": "kept", "confidence": 90.0}], {})
-    done.close(remove=False)
+    done.close()
     assert ChunkCheckpoint(progress, openai_inference).completed.keys() == {1}
     assert ChunkCheckpoint(progress, mlx_inference).completed == {}
 
