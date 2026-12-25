@@ -233,9 +233,6 @@ WHISPER_COMPRESSION_RATIO_THRESHOLD = get_float_env(
 WHISPER_PROMPT = os.getenv("WHISPER_PROMPT", "")
 WHISPER_CONFIDENCE_THRESHOLD = get_float_env("WHISPER_CONFIDENCE_THRESHOLD", 50.0)
 
-# ── Output ──
-SAVE_JSON = get_bool_env("SAVE_JSON", True)
-
 
 def get_whisper_options() -> dict[str, Any]:
     """Kwargs for the active runtime's ``transcribe()``.

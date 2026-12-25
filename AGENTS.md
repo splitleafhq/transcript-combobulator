@@ -50,8 +50,7 @@ The standard pipeline: `transcript_combobulator.batch.main` →
   `transcript_combobulator.transcribe.transcribe_audio` and the VAD-cached path in
   `transcript_combobulator/pipeline.py` trust it and read it back.
 - **Only one `transcribe_audio` public function.** It lives in
-  `transcript_combobulator.transcribe`. `transcript_combobulator.whisper.transcribe_file_direct` is the one-shot
-  (no-VAD) variant and is internal to the regenerate-VTT flow.
+  `transcript_combobulator.transcribe`.
 - **Combine preserves original text.** `_normalize_for_dedup` is used ONLY for
   dedup keys, never for the text written to the output file.
 - **Dedup is consecutive only.** A cue is dropped when it repeats the previous
