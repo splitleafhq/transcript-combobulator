@@ -13,10 +13,10 @@ Implementation details for developers and advanced users.
 
 1. **Audio Conversion** - FLAC/MP3/etc → 16kHz WAV (optimal for Whisper)
 2. **Voice Activity Detection** - Segments audio by speech vs silence
-3. **Individual Transcription** - Each segment → VTT with timestamps
-4. **User Combination** - All segments per user → combined VTT file
+3. **Individual Transcription** - Each segment → text with timestamps
+4. **User Combination** - All segments per user → one VTT file
 5. **Session Combination** - All users → chronological session transcript
-6. **Smart Chunking** - Large sessions split, small ones kept intact
+6. **Chunking** - The session transcript is split into `CHUNKS` parts; one with fewer lines than parts, or fewer than 5, stays whole
 
 ## Configuration Options
 
@@ -42,7 +42,7 @@ Implementation details for developers and advanced users.
 - `DEDUPE_WINDOW_SECONDS=2.0` - A repeated line within this gap is a hallucination, not speech
 - `INCLUDE_TIMESTAMPS=false` - Include timing in output
 - `SKIP_FILTERS="[AUDIO OUT],[BLANK_AUDIO]"` - Content filtering
-- `CHUNKS=2` - Split large transcripts into N parts; combining again removes parts it no longer writes
+- `CHUNKS=1` - Split the session transcript into N parts (`.env.example` sets 2); combining again removes parts it no longer writes
 
 ### Parallel Processing
 - `PARALLEL_JOBS=2` - Number of long-lived file workers
@@ -87,15 +87,15 @@ tmp/
 │       │   ├── {number}-{username}.vtt     # Speaker transcript
 │       │   ├── *_segment_*.wav             # VAD segments
 │       │   └── *_mapping.json              # Segment metadata
-│       └── {session}-combined-*.txt        # Session transcripts
+│       └── {session}-combined*.txt         # Session transcripts
 ```
 
 ## Error Handling
 
-- Graceful segment skipping on transcription errors
+- A segment that fails is skipped and the rest still run; the file then fails, so a rerun retries it
 - Clear error messages for configuration issues
 - Progressive logging for long-running processes
-- Automatic fallback for unsupported audio formats
+- An unsupported audio format is left out by `make run` and refused by `make run-single`
 
 ## Memory Management
 
@@ -106,14 +106,14 @@ tmp/
 
 ## Integration Points
 
-- Environment variable override: `ENV_FILE=.env.custom make run`
+- Environment variable override: `ENV_FILE=.env.custom make run folder=path/to/session`
 - Session-specific processing: `make combine-transcripts session=name`
 - Single file processing: `make run-single file=path/to/file`
-- Resumable workflow: Individual make targets for each step
+- Resumable workflow: the next `make run` continues an interrupted one
 
 ## Dependencies
 
-- **Python 3.11+** - Core runtime (distro `python3` on Linux; any CPython on macOS)
+- **Python 3.11+** - Core runtime; uv installs the version in `.python-version`
 - **ffmpeg** - Audio conversion
 - **OpenAI Whisper** - Speech recognition
 - **Silero VAD** - Voice activity detection
