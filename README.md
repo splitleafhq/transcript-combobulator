@@ -34,7 +34,7 @@ ENV_FILE=.env.jfk-sample make run folder=tmp/input/jfk-sample
 
 # Individual testing steps
 ENV_FILE=.env.jfk-sample make run-single file=tmp/input/jfk-sample/jfk_padded.wav
-ENV_FILE=.env.jfk-sample make combine-transcripts
+ENV_FILE=.env.jfk-sample make combine-transcripts session=jfk-sample
 ```
 
 ## Documentation

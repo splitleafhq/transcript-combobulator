@@ -7,7 +7,7 @@ coding agent, read this first.
 
 ```
 transcript_combobulator/
-├── cli.py              # `combobulator <command>`: run, file, combine, filter-vtt, compare, setup-model, samples
+├── cli.py              # `combobulator <command>`: run, file, combine, filter-vtt, compare, session-env, setup-model, samples
 ├── __main__.py         # `python -m transcript_combobulator` → cli.main
 ├── batch.py            # Parallel session runner with rich progress UI (`run`)
 ├── pipeline.py         # Per-file pipeline: convert → VAD → transcribe, stage-level resume (`file`)
@@ -47,7 +47,7 @@ The standard pipeline: `transcript_combobulator.batch.main` →
 - **Audio is normalized once.** `transcript_combobulator.audio_utils.convert_to_wav` normalizes to
   `[-1, 1]`. Don't re-normalize downstream.
 - **Mapping JSON is written once.** `transcript_combobulator.vad.process_audio` is the only writer.
-  `transcript_combobulator.transcribe.transcribe_audio` and the VAD-cached path in
+  `transcript_combobulator.transcribe.transcribe_segments` and the VAD-cached path in
   `transcript_combobulator/pipeline.py` trust it and read it back.
 - **Only one `transcribe_audio` public function.** It lives in
   `transcript_combobulator.transcribe`.
@@ -92,7 +92,7 @@ Always use the Makefile. `make help` lists every target; this is the full set:
 | `make install [EXTRAS=dev,mac]` | `uv sync --locked` with those extras into `.venv`, from `uv.lock` |
 | `make setup-tiny` | Download `tiny` (openai checkpoint, whatever `.env` says) into `models/`; the CI smoke test needs it |
 | `make setup-whisper` | Download `WHISPER_MODEL` into `models/` (checksum-verified, no model load); with `WHISPER_RUNTIME=mlx`, the pinned mlx checkpoint into `models/mlx/<model>/` |
-| `make run folder=path/ [force=1]` | Full parallel pipeline for one session; the only thing automation calls |
+| `make run folder=path/ [force=1]` | Full parallel pipeline for one session; automation calls `combobulator run` itself |
 | `make run-single file=path [force=1]` | Convert → VAD → transcribe one file, no combine |
 | `make combine-transcripts session=name` | Re-merge a session's per-speaker VTTs |
 | `make filter-vtt file=path [session=name] [threshold=50]` | Re-emit a speaker VTT from its saved JSON above a confidence; no inference |
@@ -102,7 +102,7 @@ Always use the Makefile. `make help` lists every target; this is the full set:
 | `make sample-ami` | Fetch the 4-speaker AMI sample into `tmp/input/ami-en2002b/` (network, checksum-verified) |
 | `make check-sample` | Transcribe the AMI sample; print WER against `samples/ami/EN2002b-human.txt` (no gate); fail if any word differs from `samples/ami/EN2002b-reference.txt` |
 | `make test-fast` | pytest as CI runs it: without the `slow` (large-model) tests; needs `make setup-tiny` |
-| `make test` | The suite `scripts/check` runs: large-v3-turbo, tiny and VAD inference; needs `make setup` (both models); never touches `tmp/output` |
+| `make test` | The suite `scripts/check` runs: large-v3-turbo, tiny and VAD inference; needs `make setup` (both models); deletes every `test_jfk*` under `tmp/input` and `tmp/output` before and after, and leaves other sessions alone |
 | `make test-mlx` | Opt-in MLX inference test; needs `mlx_whisper` and the mlx checkpoint |
 | `make build` | `uv build` into `dist/`, as CI does |
 | `make lint` | `ruff check` and `ruff format --check` |
@@ -128,8 +128,8 @@ and everything after it, nothing before it:
 | Changed | Re-runs |
 |---|---|
 | source file, `SAMPLE_RATE` | everything |
-| `VAD_*`, `PADDING_SECONDS` | VAD, inference, VTT |
-| `WHISPER_*` (including `WHISPER_RUNTIME`), model file size/mtime | inference, VTT |
+| `VAD_*` (not `VAD_THREADS`), `PADDING_SECONDS` | VAD, inference, VTT |
+| `WHISPER_RUNTIME`, the `WHISPER_*` settings that runtime uses (not `WHISPER_CONFIDENCE_THRESHOLD`), model file size/mtime | inference, VTT |
 | `DEDUPE_*` | VTT only, rewritten from the saved JSON with no inference |
 
 A record is trusted only if its fingerprint matches and every artifact it
@@ -152,7 +152,7 @@ resuming: output identical to the uninterrupted run.
 calls, so it fails fast and leaves a trail:
 
 - Before any worker starts, `transcript_combobulator.combine.validate_speaker_mapping` runs
-  against the input stems before any worker starts. Same errors as the combine
+  against the input stems. Same errors as the combine
   step, minutes earlier.
 - Two inputs whose stems match ignoring case (`1-cadderly.flac` and
   `1-cadderly.wav`) exit 1 before any work: the stem names the output folder,
@@ -172,7 +172,8 @@ calls, so it fails fast and leaves a trail:
 
 - `.env` — production config (default).
 - `.env.example` — committed template.
-- `.env.jfk-sample` — committed, used by tests and `make create-sample-files`.
+- `.env.jfk-sample`, `.env.ami-sample` — committed, for the sessions `make create-sample-files`
+  and `make sample-ami` build. Tests use the first.
 - `.env.<campaign>` — per-session overrides (e.g. `.env.annihilation`). Invoke
   with `ENV_FILE=.env.annihilation make run ...`.
 - Never modify `.env` directly; override with `ENV_FILE=...`.
@@ -182,7 +183,7 @@ calls, so it fails fast and leaves a trail:
 Per-user env vars (indexed starting at 1):
 
 ```sh
-TRANSCRIPT_1_USERNAME="craig_discord_name"   # required, matched as substring in dir name
+TRANSCRIPT_1_USERNAME="craig_discord_name"   # required, matched as a whole token in the dir name
 TRANSCRIPT_1_NAME="Display Name"             # required (falls back to TRANSCRIPT_1_PLAYER)
 TRANSCRIPT_1_LABEL="Speaker Tag"             # required (falls back to TRANSCRIPT_1_CHARACTER)
 TRANSCRIPT_1_DESCRIPTION="Short bio"         # required
@@ -345,7 +346,7 @@ fails loudly.
   Pi with `large-v3-turbo` lands on 1 worker. `TORCH_THREADS=0` auto-splits
   threads across the active workers.
 - mlx-whisper is pinned in the `mac` extra (`mlx-whisper==0.4.3`; `pip check`
-  is clean next to `torch==2.15.0`). `whisper_mlx.py` relies on its
+  was clean next to `torch==2.15.0`). `whisper_mlx.py` relies on its
   `ModelHolder`, so a bump can break it. `tests/test_whisper_runtime.py` runs
   in CI against a stand-in and does not show that; the slow mlx test does.
   Patch and minor updates of `mlx` and `mlx-whisper` merge with the rest once
@@ -373,8 +374,8 @@ fails loudly.
 
 - Before writing or changing a test, read https://github.com/splitleafhq/.github/blob/main/docs/testing.md.
 - `tests/conftest.py` session fixture creates `tmp/input/test_jfk*.wav` from
-  the committed `samples/jfk.wav`. It is autouse, so every test needs working
-  audio decoding (ffmpeg) even the pure-logic ones.
+  the committed `samples/jfk.wav`. It is autouse, so every run, even of
+  pure-logic tests only, first reads and writes WAV files through `soundfile`.
 - `tests/test_batch.py` is fast (mocks + dir fixtures). Safe to run on every
   change.
 - `tests/test_combine.py` is fast (pure Python over synthetic VTTs).
@@ -392,8 +393,8 @@ fails loudly.
   (real `large-v3-turbo` inference, about 20 s, needs `models/large-v3-turbo.pt`).
   `scripts/check` and `make test` run them; CI and `make test-fast` skip them.
   The MLX test is marked `mlx` and runs only with `make test-mlx`.
-- `make test` never cleans `tmp/output`. Slow tests write under
-  `tmp/output/test_jfk*/`; `make clean-output` removes everything.
+- `make test` deletes every `test_jfk*` directly under `tmp/input` and `tmp/output`,
+  whoever made it, before and after the run; `make clean-output` removes everything.
 - Whisper segment count is nondeterministic — use range assertions, not exact
   counts.
 - For similarity checks, use `difflib.SequenceMatcher`, not `set` intersection
@@ -431,7 +432,7 @@ fails loudly.
 ## Error Handling Style
 
 - Custom exceptions: `AudioValidationError`, `VADError`, `WhisperError`,
-  `TranscriptionError`, `CombineError`, `BundleError`, `SessionEnvError`. Wrap underlying errors via `raise ... from`.
+  `TranscriptionError`, `CombineError`, `BundleError`, `SessionEnvError`, `SampleError`. Wrap underlying errors via `raise ... from`.
 - Log warnings for skippable problems (missing segment file). Raise for
   structural problems (missing mapping, missing model, unmapped speaker).
 - A track with no detected speech is an empty transcript, not an error.

@@ -25,7 +25,7 @@ uv installs the Python in `.python-version` (3.14) if it isn't there. `make chec
 ### Install
 
 ```sh
-git clone https://github.com/seriouslysean/transcript-combobulator.git
+git clone https://github.com/splitleafhq/transcript-combobulator.git
 cd transcript-combobulator
 make setup
 ```
@@ -69,7 +69,7 @@ file from another machine instead of downloading.
 
 4. **Find results**:
    - Individual transcripts: `tmp/output/my-session/{speaker}/{speaker}.vtt`
-   - Combined transcripts: `tmp/output/my-session/my-session-combined-*.txt`
+   - Combined transcripts: `tmp/output/my-session/my-session-combined*.txt`
 
 ## Configuration
 
@@ -147,7 +147,7 @@ ENV_FILE=/path/to/.env.campaign /path/to/repo/.venv/bin/combobulator run /srv/cr
 ```
 
 `combobulator --help` lists the other commands (`file`, `combine`,
-`filter-vtt`, `session-env`, `compare`, `setup-model`, `samples`); every Makefile target wraps one.
+`filter-vtt`, `session-env`, `compare`, `setup-model`, `samples`); the Makefile's setup, processing and sample targets wrap them.
 `session-env` writes a session's own env from a recording bundle
 ([recording-bundle.md](recording-bundle.md)) and a speakers file.
 Defaults in `.env`:
@@ -217,7 +217,6 @@ DM - DM - Dungeon Master
 Player 1 - Barbarian - Goliath Barbarian
 Player 2 - Druid - Human Druid
 
-TRANSCRIPT:
 DM: The wind howls through the ruined village.
 Barbarian: That's a 16 on my save.
 Druid: I cast Detect Magic, just in case.
@@ -228,4 +227,4 @@ Druid: I cast Detect Magic, just in case.
 
 **"No mapping found for directories"**: Update `TRANSCRIPT_*_USERNAME` in your .env file to match your audio filenames.
 
-**Need different settings for different sessions?**: Use `ENV_FILE=.env.session2 make run`
+**Need different settings for different sessions?**: Use `ENV_FILE=.env.session2 make run folder=tmp/input/session2`
