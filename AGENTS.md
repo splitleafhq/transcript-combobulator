@@ -102,7 +102,7 @@ Always use the Makefile. `make help` lists every target; this is the full set:
 | `make sample-ami` | Fetch the 4-speaker AMI sample into `tmp/input/ami-en2002b/` (network, checksum-verified) |
 | `make check-sample` | Transcribe the AMI sample; print WER against `samples/ami/EN2002b-human.txt` (no gate); fail if any word differs from `samples/ami/EN2002b-reference.txt` |
 | `make test-fast` | pytest as CI runs it: without the `slow` (large-model) tests; needs `make setup-tiny` |
-| `make test` | The suite `scripts/check` runs: large-v3-turbo, tiny and VAD inference; needs `make setup` (both models); leaves your sessions in `tmp/output` alone |
+| `make test` | The suite `scripts/check` runs: large-v3-turbo, tiny and VAD inference; needs `make setup` (both models); deletes every `test_jfk*` under `tmp/input` and `tmp/output` before and after, and leaves other sessions alone |
 | `make test-mlx` | Opt-in MLX inference test; needs `mlx_whisper` and the mlx checkpoint |
 | `make build` | `uv build` into `dist/`, as CI does |
 | `make lint` | `ruff check` and `ruff format --check` |
@@ -129,7 +129,7 @@ and everything after it, nothing before it:
 |---|---|
 | source file, `SAMPLE_RATE` | everything |
 | `VAD_*` (not `VAD_THREADS`), `PADDING_SECONDS` | VAD, inference, VTT |
-| `WHISPER_*` (including `WHISPER_RUNTIME`, not `WHISPER_CONFIDENCE_THRESHOLD`), model file size/mtime | inference, VTT |
+| `WHISPER_RUNTIME`, the `WHISPER_*` settings that runtime uses (not `WHISPER_CONFIDENCE_THRESHOLD`), model file size/mtime | inference, VTT |
 | `DEDUPE_*` | VTT only, rewritten from the saved JSON with no inference |
 
 A record is trusted only if its fingerprint matches and every artifact it
@@ -346,7 +346,7 @@ fails loudly.
   Pi with `large-v3-turbo` lands on 1 worker. `TORCH_THREADS=0` auto-splits
   threads across the active workers.
 - mlx-whisper is pinned in the `mac` extra (`mlx-whisper==0.4.3`; `pip check`
-  is clean next to `torch==2.16.0`). `whisper_mlx.py` relies on its
+  was clean next to `torch==2.15.0`). `whisper_mlx.py` relies on its
   `ModelHolder`, so a bump can break it. `tests/test_whisper_runtime.py` runs
   in CI against a stand-in and does not show that; the slow mlx test does.
   Patch and minor updates of `mlx` and `mlx-whisper` merge with the rest once
@@ -374,8 +374,8 @@ fails loudly.
 
 - Before writing or changing a test, read https://github.com/splitleafhq/.github/blob/main/docs/testing.md.
 - `tests/conftest.py` session fixture creates `tmp/input/test_jfk*.wav` from
-  the committed `samples/jfk.wav`. It is autouse, so every test reads and
-  writes WAV files through `soundfile`, even the pure-logic ones.
+  the committed `samples/jfk.wav`. It is autouse, so every run, even of
+  pure-logic tests only, first reads and writes WAV files through `soundfile`.
 - `tests/test_batch.py` is fast (mocks + dir fixtures). Safe to run on every
   change.
 - `tests/test_combine.py` is fast (pure Python over synthetic VTTs).
@@ -393,8 +393,8 @@ fails loudly.
   (real `large-v3-turbo` inference, about 20 s, needs `models/large-v3-turbo.pt`).
   `scripts/check` and `make test` run them; CI and `make test-fast` skip them.
   The MLX test is marked `mlx` and runs only with `make test-mlx`.
-- `make test` removes only what the tests made, `test_jfk*` under `tmp/input` and
-  `tmp/output`; `make clean-output` removes everything.
+- `make test` deletes every `test_jfk*` directly under `tmp/input` and `tmp/output`,
+  whoever made it, before and after the run; `make clean-output` removes everything.
 - Whisper segment count is nondeterministic — use range assertions, not exact
   counts.
 - For similarity checks, use `difflib.SequenceMatcher`, not `set` intersection
