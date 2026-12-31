@@ -16,7 +16,7 @@ authors = [
 # is not needed.
 dependencies = [
     "openai-whisper==20250625",
-    "python-dotenv==1.2.4",
+    "python-dotenv==1.2.5",
     "soundfile==0.14.0",
     "torch==2.16.0",
     "torchaudio==2.11.1",
